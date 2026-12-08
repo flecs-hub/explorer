@@ -5,3 +5,5 @@
 gcov
 bin
 .box
+.bake
+node_modules
