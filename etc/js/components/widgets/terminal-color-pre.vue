@@ -21,30 +21,32 @@ const render = () => {
     return h('pre');
   }
 
+  const colorCode = /(?:\x1b|\[)\[\d+;(\d+)m/g;
+
   let elems = [ ];
   const lines = terminal.split("\n");
   let color;
-  for (const line of lines) {
-    const tokens = line.split("[[0;");
-    for (const token of tokens) {
-      if (!isNaN(token[0] && !isNaN(token[1])) && token[2] === 'm') {
-        color = token.slice(0, 2);
-        const text = token.slice(3, token.length);
-        elems.push(h('span', 
-          {class: 'terminal-color-' + color},
-          [text]
-        ));
-      } else {
-        if (!color) {
-          elems.push(h('span', [token]));
-        } else {
-          elems.push(h('span', 
-          {class: 'terminal-color-' + color},
-          [token]
-        ));
-        }
-      }
+  const pushText = (text) => {
+    if (!text) {
+      return;
     }
+    if (color) {
+      elems.push(h('span', {class: 'terminal-color-' + color}, [text]));
+    } else {
+      elems.push(h('span', [text]));
+    }
+  };
+
+  for (const line of lines) {
+    let pos = 0;
+    let match;
+    colorCode.lastIndex = 0;
+    while ((match = colorCode.exec(line)) !== null) {
+      pushText(line.slice(pos, match.index));
+      color = match[1];
+      pos = colorCode.lastIndex;
+    }
+    pushText(line.slice(pos));
     elems.push(h('br'));
   }
 
