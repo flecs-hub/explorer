@@ -19,53 +19,16 @@ EM_JS(bool, has_startup_script_param, (), {
     const params = new URLSearchParams(window.location.search || "");
     return params.has("code") || params.has("code_url");
 });
-
-EM_JS(void, playground_canvas_size, (float *out), {
-    const canvas = document.getElementById("canvas");
-    HEAPF32[out >> 2] = canvas ? canvas.clientWidth : 0;
-    HEAPF32[(out >> 2) + 1] = canvas ? canvas.clientHeight : 0;
-    HEAPF32[(out >> 2) + 2] = window.devicePixelRatio || 1;
-});
 #else
 static
 bool has_startup_script_param(void) {
     return false;
-}
-
-static
-void playground_canvas_size(float *out) {
-    out[0] = 0;
-    out[1] = 0;
-    out[2] = 1;
 }
 #endif
 
 EMSCRIPTEN_KEEPALIVE
 bool flecs_explorer_has_canvas(void) {
     return true;
-}
-
-static
-void PlaygroundCanvasResize(ecs_iter_t *it) {
-    Surface *surface = ecs_field(it, Surface, 0);
-    float size[3];
-    playground_canvas_size(size);
-
-    int32_t width = (int32_t)size[0];
-    int32_t height = (int32_t)size[1];
-    if (width <= 0 || height <= 0 || !it->count) {
-        return;
-    }
-
-    Surface *s = &surface[0];
-    if (s->width == width && s->height == height && s->pixel_ratio == size[2]) {
-        return;
-    }
-
-    s->width = width;
-    s->height = height;
-    s->pixel_ratio = size[2];
-    ecs_modified(it->world, it->entities[0], Surface);
 }
 
 static
@@ -88,13 +51,6 @@ int main() {
     ECS_IMPORT(world, FlecsUnits);
     ECS_IMPORT(world, Box);
     ecs_enable(world, ecs_id(FlecsStats), true);
-
-    ecs_system(world, {
-        .entity = ecs_entity(world, { .name = "PlaygroundCanvasResize" }),
-        .phase = EcsOnLoad,
-        .query.terms = {{ ecs_id(Surface) }},
-        .callback = PlaygroundCanvasResize
-    });
 
     ecs_doc_set_name(world, EcsWorld, "Playground");
 
