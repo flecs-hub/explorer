@@ -7,8 +7,8 @@
 #define EMSCRIPTEN_KEEPALIVE
 #endif
 
-#define PLAYGROUND_SCENE "etc/scenes/town.flecs"
-#define PLAYGROUND_SCENE_ENTITY "etc.scenes.town\\.flecs"
+#define PLAYGROUND_SCENE "etc/scenes/default.flecs"
+#define PLAYGROUND_SCENE_ENTITY "etc.scenes.default\\.flecs"
 
 #ifdef __EMSCRIPTEN__
 EM_JS(bool, has_startup_script_param, (), {
@@ -104,10 +104,12 @@ int main() {
         app->scene = ecs_os_strdup(PLAYGROUND_SCENE);
         ecs_singleton_modified(world, App);
     } else {
-        ecs_script(world, {
+        ecs_entity_t script = ecs_script(world, {
             .entity = ecs_entity(world, { .name = PLAYGROUND_SCENE_ENTITY }),
             .code = ""
         });
+        EcsScript *s = ecs_ensure(world, script, EcsScript);
+        ecs_os_strset(&s->filename, PLAYGROUND_SCENE);
     }
 
     ecs_app_set_run_action(playground_run);
